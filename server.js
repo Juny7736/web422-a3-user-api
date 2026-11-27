@@ -39,6 +39,23 @@ app.use(cors());
 
 app.use(passport.initialize());
 
+let dbConnection = null;
+
+app.use((req, res, next) => {
+  if (!dbConnection) {
+    dbConnection = userService.connect();
+  }
+
+  dbConnection
+    .then(() => next())
+    .catch((err) => {
+      dbConnection = null;
+      res
+        .status(500)
+        .json({ message: "Unable to connect to the database: " + err });
+    });
+});
+
 app.post("/api/user/register", (req, res) => {
   userService
     .registerUser(req.body)
@@ -113,16 +130,8 @@ app.delete(
   },
 );
 
-userService
-  .connect()
-  .then(() => {
-    app.listen(HTTP_PORT, () => {
-      console.log("API listening on: " + HTTP_PORT);
-    });
-  })
-  .catch((err) => {
-    console.log("unable to start the server: " + err);
-    process.exit();
-  });
+app.listen(HTTP_PORT, () => {
+  console.log("API listening on: " + HTTP_PORT);
+});
 
 module.exports = app;
